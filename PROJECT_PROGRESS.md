@@ -5,10 +5,10 @@ _Last updated: 2026-12-05_
 ## Status at a glance
 | Item | Value |
 |---|---|
-| Current milestone | **M4 completed (2026-12-05).** M5 in progress (plan revision 3.4 approved 2026-12-05) |
+| Current milestone | **M5 in progress.** Implementation stages A–E done and pushed (2026-12-05); the MySQL verification stage F waits on the binary-logging pre-flight (see Open questions). M6 not started |
 | Repository | Initialized 2026-12-05 at `PayFlow/`, branch `main`, remote `origin` → `github.com/nitya098/PayFlow-Faculty-Salary-Management-System` |
 | Last M4 commit | `53c6612`: `docs: record Milestone 4 backend initialization`, pushed to `origin/main` on 2026-12-05. Last M4 code commit: `675d20d` (`test(backend): add application context startup test`). A commit never records its own hash; each progress update records the hashes before it |
-| Code written | Backend skeleton only: `PayFlowApplication`, `application.yml`, one startup test. No business logic, entities or database objects |
+| Code written | Backend skeleton (M4) plus the M5 database layer: dev/test/prod profiles, Flyway migrations V1–V6 (21 tables and seed data) and the MySQL-only V100–V101, 75 automated tests on H2, and the MySQL verification harness. No business logic or entities |
 
 ## Milestones
 | # | Milestone | Status |
@@ -17,7 +17,7 @@ _Last updated: 2026-12-05_
 | M2 | Database design | ✅ **COMPLETED / APPROVED**: Database Design v3.2 (21 tables), approved 2026-12-04 |
 | M3 | API specification and project structure | ✅ **COMPLETED / APPROVED**, 2026-12-05: API specification v1.1 (87 endpoints) + project structure v1.0 |
 | M4 | Initialize repo, Spring Boot backend (3.5.x) and Git | ✅ **COMPLETED**, 2026-12-05: Spring Boot 3.5.16 on Java 17, Maven Wrapper, startup test passing, `clean verify` green |
-| M5 | MySQL / H2 profiles, Flyway, connectivity test | ⏳ |
+| M5 | MySQL / H2 profiles, Flyway, connectivity test | 🔶 Stages A–E done; MySQL verification (stage F) pending |
 | M6 | Entities, repositories, DTOs, exception handling | ⏳ |
 | M7 | Authentication: sessions, CSRF, activation, reset, Higher Admin bootstrap | ⏳ |
 | M8 | Account management: Admin and Faculty creation, deactivation and reactivation, profile requests | ⏳ |
@@ -88,7 +88,9 @@ See `docs/REQUIREMENTS.md` §21 for the full list. In short:
 - This is the repository part of M4 only. The Spring Boot backend has **not** been generated.
 
 ## Open questions
-None. OQ-1 to OQ-3 were resolved on 2026-12-05 as VD-1 to VD-3 (see the decision log).
+- **OQ-M5-1 (open, Nitya to decide):** MySQL binary logging. Both local MySQL servers (`MySQL80` on port 3307 and `MySQL267`, MySQL Server 26.7, on port 3306) have `log-bin` set in `my.ini` and no `log_bin_trust_function_creators` setting (default OFF), and no persisted override exists. If the read-only pre-flight confirms `@@log_bin = 1` and `@@log_bin_trust_function_creators = 0`, V100 would be refused with error 1419, so stage F stops before the first start. Nothing has been changed. The pre-flight needs Nitya's admin account; it has not been run.
+- **OQ-M5-2 (open):** which local server M5 verifies against. The approved plan names MySQL 8.0; on this machine 8.0 listens on 3307, while `.env.example`'s URL (`localhost:3306`) reaches the 26.7 server.
+- OQ-1 to OQ-3 were resolved on 2026-12-05 as VD-1 to VD-3 (see the decision log).
 
 ## Milestone 4 record (started and completed 2026-12-05)
 - **Versions (confirmed by the build):** Spring Boot **3.5.16** (parent POM), Java **17.0.12** (`release 17`), Maven Wrapper **3.3.4** running Maven **3.9.16**. Source encoding UTF-8.
@@ -113,10 +115,25 @@ None. OQ-1 to OQ-3 were resolved on 2026-12-05 as VD-1 to VD-3 (see the decision
 - **Remaining M4 tasks:** none.
 
 ## Current milestone
-**M5: MySQL / H2 profiles, Flyway and the 21-table schema.** The M5 plan (revision 3.4) and Database Design v3.3 were approved by Nitya on 2026-12-05, and implementation has started. The M5 record is added when the milestone is verified.
+**M5: MySQL / H2 profiles, Flyway and the 21-table schema.** The M5 plan (revision 3.4) and Database Design v3.3 were approved by Nitya on 2026-12-05. The full M5 record is added when stage F (MySQL verification) has passed.
+
+Progress so far (all commits pushed to `origin/main` and checked against GitHub):
+- **A. Documents:** `3658e6f` docs: correct M4 progress record; `783975a` docs: update database design to v3.3 (status APPROVED).
+- **B. Configuration:** `24b8808` build(backend): add database dependencies and dev/test/prod profiles (Flyway 11.7.2, MySQL Connector/J 9.7.0, H2 2.3.232 test-only, `.env.example`); `8baf90f` test(backend): verify missing database credentials fail clearly.
+- **C. Schema:** `9a61fea`, `e249a2c`, `003b260`, `4eb691c`, `be27e7b` feat(db): V1–V5 (21 tables); `7084777` V6 seed (policy v1, Employee ID counter).
+- **D. Tests:** `42f28b7` test(db): add schema constraint and migration history tests; `515137e` feat(db): add MySQL-only immutability triggers and phone check (V100, V101), checked statement by statement with Flyway's own MySQL parser.
+- **E. Harness and docs:** `3dcae8f` test(db): add MySQL verification harness and account scripts (24 checks, `MySqlVerificationIT`); `fd6b9a4` docs: add database setup and MySQL verification instructions.
+- **Results (actual):** `.\mvnw.cmd test`: Tests run: 75, Failures: 0, Errors: 0, Skipped: 0. `.\mvnw.cmd clean verify`: same, BUILD SUCCESS; the jar holds the 8 migrations, Flyway and the MySQL driver, and no `h2-*.jar`. `MySqlVerificationIT` without the switch: 24 skipped.
+- **Implementation notes for the final record:**
+  - MySQL and H2 accept a CHECK whose condition is UNKNOWN, so every marker condition is written `m IS NOT NULL AND m = 'Y'`.
+  - Marker 7 has its own tie CHECK `ck_payroll_batch_items_reservation_marker`, so the approved QUEUED CHECK stays verbatim.
+  - The audit role list is `ck_audit_logs_actor_role_value`; the 10A actor rule is `ck_audit_logs_actor_role`.
+  - `RequiredDatabaseSettings` (registered in `META-INF/spring.factories`) makes a missing `PAYFLOW_DB_*` value fail at start-up before any bean is created, naming the variable.
+  - Flyway 11 on H2 writes one extra history row (rank -1, type `TABLE`) when it creates the history table; MySQL does not (checked in the Flyway source). The H2 history test accounts for it; the MySQL harness expects exactly 8 `SQL` rows.
+- **Remaining:** stage F (Nitya's manual MySQL run, plan section 8.2, steps 1–9), then the M5 record.
 
 ## Documents
 - `docs/REQUIREMENTS.md`: finalized requirements v1.3.1
-- `docs/DATABASE_DESIGN.md`: approved database design v3.2
+- `docs/DATABASE_DESIGN.md`: approved database design v3.3 (approved 2026-12-05 during M5; v3.2 was the M2 approval)
 - `docs/API_SPECIFICATION.md`: approved v1.1 (87 endpoints, visibility decisions VD-1 to VD-3)
 - `docs/PROJECT_STRUCTURE.md`: approved v1.0
