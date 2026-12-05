@@ -1,0 +1,3 @@
+# Fails dev/prod start-up early and clearly when a database variable is missing.
+org.springframework.context.ApplicationContextInitializer=\
+com.payflow.config.RequiredDatabaseSettings
