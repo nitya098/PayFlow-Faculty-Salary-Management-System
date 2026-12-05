@@ -150,3 +150,81 @@ new_value VARCHAR(500) NOT NULL
 FK fk_profile_change_items_request(request_id) -> profile_change_requests(id)
 UK uk_profile_change_items_request_field(request_id, field_name)
 CK ck_profile_change_items_field_name
+
+# ---------------------------------------------------------------- V2 (2 tables)
+
+== salary_policy_versions
+id BIGINT NOT NULL
+version_number INT NOT NULL
+effective_from DATE NOT NULL
+hra_pct DECIMAL(5,2) NOT NULL
+da_pct DECIMAL(5,2) NOT NULL
+other_allowance_pct DECIMAL(5,2) NOT NULL
+pf_pct DECIMAL(5,2) NOT NULL
+professional_tax_pct DECIMAL(5,2) NOT NULL
+remarks VARCHAR(500) NULL
+created_by_user_id BIGINT NULL
+created_at DATETIME(6) NOT NULL
+FK fk_salary_policy_versions_created_by(created_by_user_id) -> users(id)
+UK uk_salary_policy_versions_version_number(version_number)
+CK ck_salary_policy_versions_hra_pct
+CK ck_salary_policy_versions_da_pct
+CK ck_salary_policy_versions_other_allowance_pct
+CK ck_salary_policy_versions_pf_pct
+CK ck_salary_policy_versions_professional_tax_pct
+IX ix_salary_policy_versions_effective_from
+
+== salary_revisions
+id BIGINT NOT NULL
+faculty_id BIGINT NOT NULL
+revision_type VARCHAR(10) NOT NULL
+effective_from DATE NOT NULL
+effective_month_key INT NULL
+policy_version_id BIGINT NOT NULL
+basic_pay DECIMAL(12,2) NOT NULL
+hra_pct DECIMAL(5,2) NOT NULL
+da_pct DECIMAL(5,2) NOT NULL
+other_allowance_pct DECIMAL(5,2) NOT NULL
+pf_pct DECIMAL(5,2) NOT NULL
+professional_tax_pct DECIMAL(5,2) NOT NULL
+hra_amount DECIMAL(12,2) NOT NULL
+da_amount DECIMAL(12,2) NOT NULL
+other_allowance_amount DECIMAL(12,2) NOT NULL
+gross_amount DECIMAL(12,2) NOT NULL
+pf_amount DECIMAL(12,2) NOT NULL
+professional_tax_amount DECIMAL(12,2) NOT NULL
+total_deductions DECIMAL(12,2) NOT NULL
+net_amount DECIMAL(12,2) NOT NULL
+status VARCHAR(20) NOT NULL
+pending_marker CHAR(1) NULL
+proposed_by_user_id BIGINT NOT NULL
+proposed_at DATETIME(6) NOT NULL
+decided_by_user_id BIGINT NULL
+decided_at DATETIME(6) NULL
+rejection_reason VARCHAR(1000) NULL
+closure_reason VARCHAR(1000) NULL
+superseded_by_revision_id BIGINT NULL
+version BIGINT NOT NULL
+FK fk_salary_revisions_faculty(faculty_id) -> faculty(id)
+FK fk_salary_revisions_policy_version(policy_version_id) -> salary_policy_versions(id)
+FK fk_salary_revisions_proposed_by(proposed_by_user_id) -> users(id)
+FK fk_salary_revisions_decided_by(decided_by_user_id) -> users(id)
+FK fk_salary_revisions_superseded_by(superseded_by_revision_id) -> salary_revisions(id)
+UK uk_salary_revisions_pending_marker(faculty_id, pending_marker)
+UK uk_salary_revisions_month_key(faculty_id, effective_month_key)
+CK ck_salary_revisions_revision_type
+CK ck_salary_revisions_status
+CK ck_salary_revisions_basic_pay
+CK ck_salary_revisions_net_amount
+CK ck_salary_revisions_gross_sum
+CK ck_salary_revisions_deductions_sum
+CK ck_salary_revisions_net_difference
+CK ck_salary_revisions_hra_pct
+CK ck_salary_revisions_da_pct
+CK ck_salary_revisions_other_allowance_pct
+CK ck_salary_revisions_pf_pct
+CK ck_salary_revisions_professional_tax_pct
+CK ck_salary_revisions_rejection_reason
+CK ck_salary_revisions_closure_reason
+CK ck_salary_revisions_pending_marker
+CK ck_salary_revisions_month_key_status

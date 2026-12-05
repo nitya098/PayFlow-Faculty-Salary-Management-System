@@ -22,11 +22,13 @@ class MigrationStepTest {
     private static final Map<Integer, List<String>> TABLES_BY_VERSION = Map.of(
             1, List.of("users", "faculty", "employee_id_counter", "employment_periods",
                     "account_status_changes", "account_tokens", "profile_change_requests",
-                    "profile_change_items"));
+                    "profile_change_items"),
+            2, List.of("salary_policy_versions", "salary_revisions"));
 
     static Stream<Arguments> steps() {
         return Stream.of(
-                Arguments.of(1, 8));
+                Arguments.of(1, 8),
+                Arguments.of(2, 10));
     }
 
     @ParameterizedTest(name = "after V{0}: {1} tables")
