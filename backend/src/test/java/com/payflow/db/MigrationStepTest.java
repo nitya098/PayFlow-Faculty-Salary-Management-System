@@ -11,10 +11,12 @@ import javax.sql.DataSource;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Migrates a fresh, uniquely named H2 database to each version in turn and checks that
- * exactly the tables of the migrations up to that version exist, no more and no fewer.
+ * exactly the tables of the migrations up to that version exist, no more and no fewer
+ * (8, 10, 12, 18, 21, 21), and that the seed rows appear only with V6.
  */
 class MigrationStepTest {
 
@@ -35,7 +37,8 @@ class MigrationStepTest {
                 Arguments.of(2, 10),
                 Arguments.of(3, 12),
                 Arguments.of(4, 18),
-                Arguments.of(5, 21));
+                Arguments.of(5, 21),
+                Arguments.of(6, 21));
     }
 
     @ParameterizedTest(name = "after V{0}: {1} tables")
@@ -53,5 +56,15 @@ class MigrationStepTest {
         }
         assertThat(expected).hasSize(expectedCount);
         assertThat(H2Schema.tables(dataSource)).isEqualTo(expected);
+
+        // V6 adds no table, only the two seed rows.
+        if (version >= 2) {
+            assertThat(count(dataSource, "salary_policy_versions")).isEqualTo(version >= 6 ? 1 : 0);
+        }
+        assertThat(count(dataSource, "employee_id_counter")).isEqualTo(version >= 6 ? 1 : 0);
+    }
+
+    private static int count(DataSource dataSource, String table) {
+        return new JdbcTemplate(dataSource).queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
     }
 }
