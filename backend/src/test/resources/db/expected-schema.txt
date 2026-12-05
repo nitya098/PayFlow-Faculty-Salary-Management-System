@@ -272,3 +272,207 @@ CK ck_lop_correction_requests_requested_days
 CK ck_lop_correction_requests_status
 CK ck_lop_correction_requests_rejection_reason
 CK ck_lop_correction_requests_pending_marker
+
+# ---------------------------------------------------------------- V4 (6 tables)
+
+== payroll_batches
+id BIGINT NOT NULL
+batch_reference VARCHAR(30) NOT NULL
+batch_type VARCHAR(20) NOT NULL
+salary_year SMALLINT NOT NULL
+salary_month TINYINT NOT NULL
+idempotency_key CHAR(36) NOT NULL
+processing_status VARCHAR(25) NOT NULL
+selected_count INT NOT NULL
+submitted_count INT NULL
+excluded_count INT NULL
+submitted_total_net DECIMAL(14,2) NULL
+processing_started_at DATETIME(6) NOT NULL
+processing_finished_at DATETIME(6) NULL
+recovery_count INT NOT NULL DEFAULT 0
+created_by_user_id BIGINT NOT NULL
+created_at DATETIME(6) NOT NULL
+FK fk_payroll_batches_created_by(created_by_user_id) -> users(id)
+UK uk_payroll_batches_batch_reference(batch_reference)
+UK uk_payroll_batches_idempotency_key(idempotency_key)
+CK ck_payroll_batches_batch_type
+CK ck_payroll_batches_processing_status
+CK ck_payroll_batches_salary_month
+CK ck_payroll_batches_finished_fields
+
+== payroll_entitlements
+id BIGINT NOT NULL
+faculty_id BIGINT NOT NULL
+salary_year SMALLINT NOT NULL
+salary_month TINYINT NOT NULL
+submission_basis VARCHAR(20) NOT NULL
+deferral_id BIGINT NULL
+status VARCHAR(20) NOT NULL
+latest_attempt_number INT NOT NULL
+approved_at DATETIME(6) NULL
+created_at DATETIME(6) NOT NULL
+updated_at DATETIME(6) NOT NULL
+version BIGINT NOT NULL
+FK fk_payroll_entitlements_faculty(faculty_id) -> faculty(id)
+FK fk_payroll_entitlements_deferral(deferral_id) -> payroll_deferrals(id)
+UK uk_payroll_entitlements_faculty_month(faculty_id, salary_year, salary_month)
+UK uk_payroll_entitlements_deferral(deferral_id)
+CK ck_payroll_entitlements_salary_month
+CK ck_payroll_entitlements_submission_basis
+CK ck_payroll_entitlements_status
+CK ck_payroll_entitlements_deferral
+IX ix_payroll_entitlements_month_status
+
+== payroll_deferrals
+id BIGINT NOT NULL
+faculty_id BIGINT NOT NULL
+salary_year SMALLINT NOT NULL
+salary_month TINYINT NOT NULL
+block_reason VARCHAR(40) NOT NULL
+salary_revision_id BIGINT NOT NULL
+revision_outcome VARCHAR(20) NOT NULL
+recorded_at DATETIME(6) NOT NULL
+status VARCHAR(10) NOT NULL
+entitlement_id BIGINT NULL
+FK fk_payroll_deferrals_faculty(faculty_id) -> faculty(id)
+FK fk_payroll_deferrals_salary_revision(salary_revision_id) -> salary_revisions(id)
+FK fk_payroll_deferrals_entitlement(entitlement_id) -> payroll_entitlements(id)
+UK uk_payroll_deferrals_faculty_month(faculty_id, salary_year, salary_month)
+UK uk_payroll_deferrals_entitlement(entitlement_id)
+CK ck_payroll_deferrals_block_reason
+CK ck_payroll_deferrals_revision_outcome
+CK ck_payroll_deferrals_status
+CK ck_payroll_deferrals_salary_month
+CK ck_payroll_deferrals_entitlement
+
+== payroll_attempts
+id BIGINT NOT NULL
+entitlement_id BIGINT NOT NULL
+attempt_number INT NOT NULL
+batch_id BIGINT NOT NULL
+lop_record_id BIGINT NOT NULL
+days_in_month TINYINT NOT NULL
+eligible_days TINYINT NOT NULL
+unpaid_days SMALLINT NOT NULL
+period_count TINYINT NOT NULL
+total_earnings DECIMAL(12,2) NOT NULL
+total_pf DECIMAL(12,2) NOT NULL
+total_professional_tax DECIMAL(12,2) NOT NULL
+total_lop DECIMAL(12,2) NOT NULL
+total_deductions DECIMAL(12,2) NOT NULL
+net_amount DECIMAL(12,2) NOT NULL
+correction_note VARCHAR(1000) NULL
+decision VARCHAR(10) NOT NULL
+pending_marker CHAR(1) NULL
+submitted_by_user_id BIGINT NOT NULL
+submitted_at DATETIME(6) NOT NULL
+materialized_at DATETIME(6) NOT NULL
+decided_by_user_id BIGINT NULL
+decided_at DATETIME(6) NULL
+rejection_reason VARCHAR(1000) NULL
+FK fk_payroll_attempts_entitlement(entitlement_id) -> payroll_entitlements(id)
+FK fk_payroll_attempts_batch(batch_id) -> payroll_batches(id)
+FK fk_payroll_attempts_lop_record(lop_record_id) -> lop_records(id)
+FK fk_payroll_attempts_submitted_by(submitted_by_user_id) -> users(id)
+FK fk_payroll_attempts_decided_by(decided_by_user_id) -> users(id)
+UK uk_payroll_attempts_entitlement_attempt(entitlement_id, attempt_number)
+UK uk_payroll_attempts_pending_marker(entitlement_id, pending_marker)
+CK ck_payroll_attempts_period_count
+CK ck_payroll_attempts_net_amount
+CK ck_payroll_attempts_unpaid_days
+CK ck_payroll_attempts_days_in_month
+CK ck_payroll_attempts_decision
+CK ck_payroll_attempts_rejection_reason
+CK ck_payroll_attempts_correction_note
+CK ck_payroll_attempts_pending_marker
+
+== payroll_attempt_periods
+id BIGINT NOT NULL
+attempt_id BIGINT NOT NULL
+period_number TINYINT NOT NULL
+salary_revision_id BIGINT NOT NULL
+period_start DATE NOT NULL
+period_end DATE NOT NULL
+eligible_days TINYINT NOT NULL
+unpaid_days_allocated SMALLINT NOT NULL
+monthly_basic DECIMAL(12,2) NOT NULL
+monthly_gross DECIMAL(12,2) NOT NULL
+hra_pct DECIMAL(5,2) NOT NULL
+da_pct DECIMAL(5,2) NOT NULL
+other_allowance_pct DECIMAL(5,2) NOT NULL
+pf_pct DECIMAL(5,2) NOT NULL
+professional_tax_pct DECIMAL(5,2) NOT NULL
+basic_amount DECIMAL(12,2) NOT NULL
+hra_amount DECIMAL(12,2) NOT NULL
+da_amount DECIMAL(12,2) NOT NULL
+other_allowance_amount DECIMAL(12,2) NOT NULL
+gross_amount DECIMAL(12,2) NOT NULL
+pf_amount DECIMAL(12,2) NOT NULL
+professional_tax_amount DECIMAL(12,2) NOT NULL
+lop_amount DECIMAL(12,2) NOT NULL
+FK fk_payroll_attempt_periods_attempt(attempt_id) -> payroll_attempts(id)
+FK fk_payroll_attempt_periods_salary_revision(salary_revision_id) -> salary_revisions(id)
+UK uk_payroll_attempt_periods_attempt_period(attempt_id, period_number)
+CK ck_payroll_attempt_periods_period_number
+CK ck_payroll_attempt_periods_hra_pct
+CK ck_payroll_attempt_periods_da_pct
+CK ck_payroll_attempt_periods_other_allowance_pct
+CK ck_payroll_attempt_periods_pf_pct
+CK ck_payroll_attempt_periods_professional_tax_pct
+CK ck_payroll_attempt_periods_gross_sum
+
+== payroll_batch_items
+id BIGINT NOT NULL
+batch_id BIGINT NOT NULL
+faculty_id BIGINT NOT NULL
+salary_year SMALLINT NOT NULL
+salary_month TINYINT NOT NULL
+item_status VARCHAR(15) NOT NULL
+reservation_marker CHAR(1) NULL
+attempt_id BIGINT NULL
+reason_code VARCHAR(40) NULL
+reason_message VARCHAR(500) NULL
+processed_at DATETIME(6) NULL
+calculation_version VARCHAR(20) NULL
+days_in_month TINYINT NULL
+eligible_days TINYINT NULL
+employment_fingerprint CHAR(64) NULL
+lop_record_id BIGINT NULL
+lop_record_version BIGINT NULL
+unpaid_days SMALLINT NULL
+period_count TINYINT NULL
+p1_revision_id BIGINT NULL
+p2_revision_id BIGINT NULL
+p1_start DATE NULL
+p1_end DATE NULL
+p2_start DATE NULL
+p2_end DATE NULL
+p1_eligible_days TINYINT NULL
+p2_eligible_days TINYINT NULL
+expected_entitlement_id BIGINT NULL
+expected_attempt_number INT NULL
+deferral_id BIGINT NULL
+expected_gross DECIMAL(12,2) NULL
+expected_total_deductions DECIMAL(12,2) NULL
+expected_net DECIMAL(12,2) NULL
+correction_note VARCHAR(1000) NULL
+FK fk_payroll_batch_items_batch(batch_id) -> payroll_batches(id)
+FK fk_payroll_batch_items_faculty(faculty_id) -> faculty(id)
+FK fk_payroll_batch_items_attempt(attempt_id) -> payroll_attempts(id)
+FK fk_payroll_batch_items_lop_record(lop_record_id) -> lop_records(id)
+FK fk_payroll_batch_items_p1_revision(p1_revision_id) -> salary_revisions(id)
+FK fk_payroll_batch_items_p2_revision(p2_revision_id) -> salary_revisions(id)
+FK fk_payroll_batch_items_deferral(deferral_id) -> payroll_deferrals(id)
+FK fk_payroll_batch_items_expected_entitlement(expected_entitlement_id) -> payroll_entitlements(id)
+UK uk_payroll_batch_items_batch_faculty(batch_id, faculty_id)
+UK uk_payroll_batch_items_reservation(faculty_id, salary_year, salary_month, reservation_marker)
+UK uk_payroll_batch_items_attempt(attempt_id)
+CK ck_payroll_batch_items_item_status
+CK ck_payroll_batch_items_reason_code
+CK ck_payroll_batch_items_salary_month
+CK ck_payroll_batch_items_expected_net
+CK ck_payroll_batch_items_reservation_marker
+CK ck_payroll_batch_items_queued
+CK ck_payroll_batch_items_p2
+CK ck_payroll_batch_items_submitted
+CK ck_payroll_batch_items_excluded
