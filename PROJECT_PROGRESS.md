@@ -6,7 +6,8 @@ _Last updated: 2026-12-05_
 | Item | Value |
 |---|---|
 | Current milestone | **M3 completed and approved (2026-12-05).** M4 not started; waiting for Nitya's next instruction |
-| Last successful Git commit | None yet. The repository has not been initialized |
+| Repository | Initialized 2026-12-05 at `PayFlow/`, branch `main`, remote `origin` → `github.com/nitya098/PayFlow-Faculty-Salary-Management-System` |
+| Last successful Git commit | `3793f16` (`3793f16cb6677d6036ca74e55bd302854e4aa90d`): `chore: initialize PayFlow repository with planning docs`, pushed to `origin/main` on 2026-12-05 |
 | Code written | None (on purpose) |
 
 ## Milestones
@@ -15,7 +16,7 @@ _Last updated: 2026-12-05_
 | M1 | Requirements clarification and engineering decisions | ✅ Done (approved 2026-12-04) |
 | M2 | Database design | ✅ **COMPLETED / APPROVED**: Database Design v3.2 (21 tables), approved 2026-12-04 |
 | M3 | API specification and project structure | ✅ **COMPLETED / APPROVED**, 2026-12-05: API specification v1.1 (87 endpoints) + project structure v1.0 |
-| M4 | Initialize repo, Spring Boot backend (3.5.x) and Git | ⏳ |
+| M4 | Initialize repo, Spring Boot backend (3.5.x) and Git | ◐ Repository initialized and pushed (2026-12-05, `3793f16`). Spring Boot backend not started |
 | M5 | MySQL / H2 profiles, Flyway, connectivity test | ⏳ |
 | M6 | Entities, repositories, DTOs, exception handling | ⏳ |
 | M7 | Authentication: sessions, CSRF, activation, reset, Higher Admin bootstrap | ⏳ |
@@ -76,6 +77,15 @@ See `docs/REQUIREMENTS.md` §21 for the full list. In short:
   - Frontend: Vite 8.4.1, React 19.3.1, React Router 8.5.3, Tailwind 4.3.5, Axios 1.22.0, lucide-react 1.87.0, Recharts 3.11.3, Vitest 5.1.2. All compatible with Node 26.
 - **Database design:** v3.2 is **unchanged**. No table, column or constraint was added.
 - **Inconsistencies found:** none that require a database change. Note: `DATABASE_DESIGN.md` describes an individual submission as a "batch of 1"; the API stores it only when eligible (no schema impact).
+
+## Repository initialization record (2026-12-05)
+- Created `PayFlow/` inside `MINI PROJECT`. The existing IntelliJ `.idea` folder stays outside the repository.
+- `git init -b main`; the five planning documents were **copied** from Downloads (originals unchanged).
+- Only the outdated approval-status lines in `docs/DATABASE_DESIGN.md` and `docs/PROJECT_STRUCTURE.md` were corrected. No technical content changed.
+- Added `.gitignore` (Spring Boot, Maven, React, Node.js, IntelliJ, environment files and secrets), `README.md`, and `backend/.gitkeep` and `frontend/.gitkeep`.
+- Staged files were inspected before committing: 9 files, no secrets, generated files or IDE files.
+- Initial commit `3793f16` pushed to `origin/main` and verified against GitHub.
+- This is the repository part of M4 only. The Spring Boot backend has **not** been generated.
 
 ## Open questions
 None. OQ-1 to OQ-3 were resolved on 2026-12-05 as VD-1 to VD-3 (see the decision log).
