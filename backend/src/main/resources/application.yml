@@ -1,0 +1,10 @@
+# PayFlow backend: shared configuration for every profile.
+#
+# M4 keeps this minimal on purpose. Database, mail, security and profile-specific
+# settings (application-dev.yml, application-prod.yml, application-test.yml) are
+# added in the milestones that need them, using ${ENV_VAR} placeholders.
+# Never put real credentials in this file.
+
+spring:
+  application:
+    name: payflow-backend
