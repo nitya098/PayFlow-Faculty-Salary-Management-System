@@ -39,6 +39,7 @@ PayFlow/
 | Variable | Purpose |
 |---|---|
 | `PAYFLOW_DB_URL`, `PAYFLOW_DB_USERNAME`, `PAYFLOW_DB_PASSWORD` | MySQL connection |
+| `PAYFLOW_DB_MIGRATION_USERNAME`, `PAYFLOW_DB_MIGRATION_PASSWORD` | Flyway migration account (`payflow_migrator`), used at start-up only (added in Milestone 5) |
 | `PAYFLOW_MAIL_HOST`, `PAYFLOW_MAIL_PORT`, `PAYFLOW_MAIL_USERNAME`, `PAYFLOW_MAIL_PASSWORD`, `PAYFLOW_MAIL_FROM` | SMTP |
 | `PAYFLOW_FRONTEND_BASE_URL` | Base URL used to build activation and reset links |
 | `PAYFLOW_ALLOWED_ORIGINS` | CORS allow-list (prod only) |
