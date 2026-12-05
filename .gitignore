@@ -1,0 +1,102 @@
+# =========================================================
+# PayFlow .gitignore
+# Spring Boot / Maven, React / Node.js, IntelliJ, environment files
+# =========================================================
+
+# ---------- Secrets and environment files ----------
+# Never commit credentials. Commit only *.example templates.
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+**/src/main/resources/application-local.properties
+**/src/main/resources/application-local.yml
+**/src/main/resources/application-local.yaml
+**/src/main/resources/application-secret*.properties
+**/src/main/resources/application-secret*.yml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+credentials.json
+secrets.json
+
+# ---------- Java / Maven / Spring Boot ----------
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+*.class
+*.log
+*.ctxt
+hs_err_pid*
+replay_pid*
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.flattened-pom.xml
+
+# Local runtime data (H2 files, uploads, generated PDFs)
+*.mv.db
+*.trace.db
+backend/data/
+backend/uploads/
+backend/storage/
+
+# ---------- Node.js / React / Vite ----------
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.eslintcache
+*.tsbuildinfo
+
+# ---------- IntelliJ IDEA ----------
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# ---------- VS Code / Eclipse / NetBeans ----------
+.vscode/*
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+bin/
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# ---------- OS files ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ---------- Misc ----------
+*.tmp
+*.bak
+*.swp
+logs/
