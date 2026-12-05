@@ -89,7 +89,8 @@ final class H2Schema {
     private static String declaredType(String dataType, long length, int precision, int scale, int datetimePrecision) {
         // DATABASE_TO_LOWER also lower-cases information_schema values, so compare in upper case.
         return switch (dataType.toUpperCase(java.util.Locale.ROOT)) {
-            case "CHARACTER VARYING" -> "VARCHAR(" + length + ")";
+            // H2's MySQL mode stores TEXT as VARCHAR of H2's maximum length (1,000,000,000).
+            case "CHARACTER VARYING" -> length == 1_000_000_000L ? "TEXT" : "VARCHAR(" + length + ")";
             case "CHARACTER" -> "CHAR(" + length + ")";
             case "NUMERIC", "DECIMAL" -> "DECIMAL(" + precision + "," + scale + ")";
             case "TIMESTAMP" -> "DATETIME(" + datetimePrecision + ")";

@@ -26,14 +26,16 @@ class MigrationStepTest {
             2, List.of("salary_policy_versions", "salary_revisions"),
             3, List.of("lop_records", "lop_correction_requests"),
             4, List.of("payroll_batches", "payroll_entitlements", "payroll_deferrals",
-                    "payroll_attempts", "payroll_attempt_periods", "payroll_batch_items"));
+                    "payroll_attempts", "payroll_attempt_periods", "payroll_batch_items"),
+            5, List.of("salary_slips", "notifications", "audit_logs"));
 
     static Stream<Arguments> steps() {
         return Stream.of(
                 Arguments.of(1, 8),
                 Arguments.of(2, 10),
                 Arguments.of(3, 12),
-                Arguments.of(4, 18));
+                Arguments.of(4, 18),
+                Arguments.of(5, 21));
     }
 
     @ParameterizedTest(name = "after V{0}: {1} tables")

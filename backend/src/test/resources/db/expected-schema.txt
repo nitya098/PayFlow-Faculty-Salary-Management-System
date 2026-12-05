@@ -476,3 +476,54 @@ CK ck_payroll_batch_items_queued
 CK ck_payroll_batch_items_p2
 CK ck_payroll_batch_items_submitted
 CK ck_payroll_batch_items_excluded
+
+# ---------------------------------------------------------------- V5 (3 tables)
+
+== salary_slips
+id BIGINT NOT NULL
+entitlement_id BIGINT NOT NULL
+attempt_id BIGINT NOT NULL
+slip_number VARCHAR(40) NOT NULL
+pdf_content BLOB NOT NULL
+pdf_sha256 CHAR(64) NOT NULL
+generated_at DATETIME(6) NOT NULL
+FK fk_salary_slips_entitlement(entitlement_id) -> payroll_entitlements(id)
+FK fk_salary_slips_attempt(attempt_id) -> payroll_attempts(id)
+UK uk_salary_slips_entitlement(entitlement_id)
+UK uk_salary_slips_attempt(attempt_id)
+UK uk_salary_slips_slip_number(slip_number)
+
+== notifications
+id BIGINT NOT NULL
+recipient_user_id BIGINT NOT NULL
+type VARCHAR(40) NOT NULL
+title VARCHAR(150) NOT NULL
+message VARCHAR(500) NOT NULL
+link_path VARCHAR(255) NULL
+related_entity_type VARCHAR(40) NULL
+related_entity_id BIGINT NULL
+is_read BOOLEAN NOT NULL DEFAULT FALSE
+read_at DATETIME(6) NULL
+created_at DATETIME(6) NOT NULL
+FK fk_notifications_recipient(recipient_user_id) -> users(id)
+IX ix_notifications_recipient_read_created
+
+== audit_logs
+id BIGINT NOT NULL
+actor_user_id BIGINT NULL
+actor_name VARCHAR(130) NOT NULL
+actor_role VARCHAR(20) NULL
+action VARCHAR(60) NOT NULL
+entity_type VARCHAR(40) NULL
+entity_id BIGINT NULL
+old_values TEXT NULL
+new_values TEXT NULL
+outcome VARCHAR(10) NOT NULL
+created_at DATETIME(6) NOT NULL
+FK fk_audit_logs_actor(actor_user_id) -> users(id)
+CK ck_audit_logs_actor_role_value
+CK ck_audit_logs_outcome
+CK ck_audit_logs_actor_role
+IX ix_audit_logs_created_at
+IX ix_audit_logs_entity
+IX ix_audit_logs_actor_user
