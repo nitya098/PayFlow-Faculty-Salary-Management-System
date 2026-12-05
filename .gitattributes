@@ -1,0 +1,6 @@
+# Line endings: keep the Maven Wrapper working on every OS.
+# Unix shell scripts must use LF; Windows batch scripts must use CRLF.
+backend/mvnw  text eol=lf
+*.sh          text eol=lf
+*.cmd         text eol=crlf
+*.bat         text eol=crlf
