@@ -58,7 +58,7 @@ PayFlow/
 | Document | Description | Status |
 |---|---|---|
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Functional and technical requirements | Finalized, v1.3.1 |
-| [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | Database schema and data rules (21 tables) | Approved, v3.2 |
+| [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | Database schema and data rules (21 tables) | Approved, v3.3 |
 | [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md) | REST API contract (87 endpoints) | Approved, v1.1 |
 | [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) | Planned backend and frontend layout | Approved, v1.0 |
 | [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) | Milestone tracker and decision log | Living document |

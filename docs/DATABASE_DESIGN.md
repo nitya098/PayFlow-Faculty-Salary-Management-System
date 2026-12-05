@@ -1,6 +1,6 @@
-# PayFlow: Database Design (Milestone 2, revision 3.2, approved)
+# PayFlow: Database Design (Milestone 2, revision 3.3, approved)
 
-**Status:** APPROVED (v3.2, approved 2026-12-04). v3.1 separated the reactivation *scheduling guard* from *application-time validation* (§16). v3.2 defines the projection lifecycle of a scheduled reactivation (§17). This includes Nitya's §14 decisions 1–7, corrections A–C (v2) and the three targeted corrections from the v2 review (v3: deterministic batch recovery, initial employment period, scheduled reactivation processing). Approved by Nitya on 2026-12-04 (Milestone 2). No entities, migrations or database have been created.
+**Status:** APPROVED (v3.3, approved by Nitya on 2026-12-05 during Milestone 5). v3.3 adds only those two changes: a frozen resubmission correction note on `payroll_batch_items`, and the anonymous actor for failed logins (§18). v3.2 was APPROVED on 2026-12-04. v3.1 separated the reactivation *scheduling guard* from *application-time validation* (§16). v3.2 defines the projection lifecycle of a scheduled reactivation (§17). This includes Nitya's §14 decisions 1–7, corrections A–C (v2) and the three targeted corrections from the v2 review (v3: deterministic batch recovery, initial employment period, scheduled reactivation processing). Approved by Nitya on 2026-12-04 (Milestone 2). No entities, migrations or database have been created.
 **Targets:** MySQL 8.0 (application) and H2 in MySQL mode (tests). Flyway manages the schema.
 **Based on:** `docs/REQUIREMENTS.md` v1.3.1.
 
@@ -545,12 +545,47 @@ One table holds **both proposals and approved structures**. An approved row *is*
 | expected_attempt_number | INT | yes | 1 for a first submission; N + 1 for a resubmission |
 | deferral_id | BIGINT | yes | DEFERRED_MONTH only: FK → payroll_deferrals (must be OPEN) |
 | expected_gross, expected_total_deductions, expected_net | DECIMAL(12,2) | yes | The amounts shown to the Admin at submission. `CHECK expected_net > 0` |
+| correction_note | VARCHAR(1000) | yes | **v3.3.** The Admin's resubmission correction note, captured in Transaction 1 when the item is QUEUED. While QUEUED it must be NULL for a first submission (`expected_attempt_number = 1`) and non-NULL for a resubmission (`expected_attempt_number > 1`). Copied unchanged to `payroll_attempts.correction_note` at materialization |
 
 - `UNIQUE(batch_id, faculty_id)`.
 - `CHECK`s keep the status and its columns consistent:
-  - QUEUED ⇔ `reservation_marker='Y'`, frozen inputs set, `attempt_id` and `reason_code` NULL
+  - QUEUED ⇔ `reservation_marker='Y'`, frozen inputs set, `attempt_id` and `reason_code` NULL, and (**v3.3**) the correction-note rule: a first submission has no note and a resubmission has one. The complete QUEUED CHECK is below
   - SUBMITTED ⇔ `attempt_id` is set and `reservation_marker` is NULL
   - EXCLUDED ⇔ `reason_code` is set and `reservation_marker` is NULL
+
+**The complete QUEUED consistency CHECK (v3.3).** The frozen-input list is the one approved for Milestone 5 (decision 5). The p2 consistency rule for QUEUED rows is a separate CHECK and is unchanged. v3.3 adds only the last condition:
+
+```sql
+CHECK (item_status <> 'QUEUED' OR (
+      reservation_marker = 'Y'
+  AND attempt_id IS NULL
+  AND reason_code IS NULL
+  AND calculation_version IS NOT NULL
+  AND days_in_month IS NOT NULL
+  AND eligible_days IS NOT NULL
+  AND employment_fingerprint IS NOT NULL
+  AND lop_record_id IS NOT NULL
+  AND lop_record_version IS NOT NULL
+  AND unpaid_days IS NOT NULL
+  AND period_count IS NOT NULL
+  AND p1_revision_id IS NOT NULL
+  AND p1_start IS NOT NULL
+  AND p1_end IS NOT NULL
+  AND p1_eligible_days IS NOT NULL
+  AND expected_attempt_number IS NOT NULL
+  AND expected_gross IS NOT NULL
+  AND expected_total_deductions IS NOT NULL
+  AND expected_net IS NOT NULL
+  AND (
+        (expected_attempt_number = 1 AND correction_note IS NULL)
+     OR (expected_attempt_number > 1 AND correction_note IS NOT NULL)
+  )
+))
+```
+
+- Because the same CHECK requires `expected_attempt_number IS NOT NULL`, the note condition is always TRUE or FALSE for a QUEUED row, never UNKNOWN.
+- A value below 1 fails both branches, so a QUEUED row is rejected unless `expected_attempt_number` ≥ 1. Neither v3.2 nor the M5 plan defines any other CHECK on `expected_attempt_number`, and none is removed.
+- The database does **not** reject a note that is blank or whitespace-only. That is the application's job (below).
 
 #### Batch processing and recovery: "freeze at submission, materialize later" (corrections A and 1)
 
@@ -568,7 +603,7 @@ Later transactions never look up "current" salary, LOP or employment data again.
    - DEFERRED_MONTH: an OPEN deferral must exist.
    - RESUBMISSION: the entitlement must be REJECTED.
 3. Lock all selected faculty rows (in ascending id order, which avoids deadlocks). Create a 0-day LOP record where one is missing. For each faculty member, run the eligibility checks and the calculation:
-   - **eligible** → insert the item as `QUEUED` with `reservation_marker='Y'` and the frozen inputs listed above
+   - **eligible** → insert the item as `QUEUED` with `reservation_marker='Y'` and the frozen inputs listed above. For a RESUBMISSION this includes the correction note from the request (v3.3)
    - **ineligible** → insert the item directly as `EXCLUDED` with its reason (net ≤ 0, pending LOP correction, and so on)
 4. Commit. From this moment a QUEUED item is a **reservation**: every guard in the system treats that faculty-month as *submitted* (see "Why the frozen inputs can't legitimately change" below).
 
@@ -592,13 +627,19 @@ Later transactions never look up "current" salary, LOP or employment data again.
 4. **Calculate from the frozen inputs only**, using `calculation_version`. The result must equal `expected_gross`, `expected_total_deductions` and `expected_net` **exactly**. Otherwise the item is excluded with `SUBMISSION_VERIFICATION_FAILED`. PayFlow never pays an amount different from the one the Admin reviewed.
 5. Write the payroll rows:
    - the entitlement: inserted for a first submission, moved back to PENDING_APPROVAL for a resubmission
-   - the attempt, with `submitted_at = batch.created_at` and `submitted_by = batch.created_by`
+   - the attempt, with `submitted_at = batch.created_at`, `submitted_by = batch.created_by` and, for a resubmission, `correction_note` = the item's frozen note (v3.3)
    - its periods
    - the deferral → USED (DEFERRED_MONTH)
    - the item → SUBMITTED, with `attempt_id` set and `reservation_marker` cleared
    - a notification to the Higher Admin
 
    Commit. The item's new status and its payroll rows commit together, so an item is never half-done.
+
+**The correction note (v3.3).** A resubmission's note is a frozen input like the others:
+- **Validation, before Transaction 1 writes anything:** the application rejects a note that is blank after trimming whitespace, or longer than 1,000 characters (API E60 already requires 1–1000). The `VARCHAR(1000)` column is a database backstop for length only. The database CHECK doesn't detect blank text.
+- It is captured once, in Transaction 1, when the RESUBMISSION item is inserted as QUEUED. A first-submission item always stores NULL.
+- Materialization, on the first run and in recovery, copies it unchanged into the new attempt. It never asks the Admin, or any other source, for a replacement.
+- No code path updates it after the item is queued. A failed item transaction rolls back and leaves the item QUEUED with the same note, so every retry writes the same text.
 
 **Final transaction:** lock the batch row and check that no QUEUED items remain. Write the counts and set `COMPLETED` or `PARTIALLY_COMPLETED` with a conditional `WHERE processing_status='PROCESSING'`.
 
@@ -781,9 +822,9 @@ The PDF is generated **inside the approval transaction**. A slip therefore exist
 | Column | Type | Notes |
 |---|---|---|
 | id | BIGINT | PK |
-| actor_user_id | BIGINT | FK → users, NULL for SYSTEM (scheduled jobs, bootstrap) |
-| actor_name | VARCHAR(130) | Copied, so the log stays readable after a name change |
-| actor_role | VARCHAR(20) | `FACULTY`/`ADMIN`/`HIGHER_ADMIN`/`SYSTEM` |
+| actor_user_id | BIGINT | FK → users. NULL for SYSTEM (scheduled jobs, bootstrap) and for an unauthenticated actor (v3.3) |
+| actor_name | VARCHAR(130) | Copied, so the log stays readable after a name change. `ANONYMOUS` for an unauthenticated actor (v3.3) |
+| actor_role | VARCHAR(20) | `FACULTY`/`ADMIN`/`HIGHER_ADMIN`/`SYSTEM`. NULL only for an unauthenticated actor (v3.3) |
 | action | VARCHAR(60) | For example `FACULTY_CREATED`, `SALARY_REVISION_APPROVED`, `LOP_UPDATED`, `POLICY_VERSION_CREATED`, `ACCOUNT_DEACTIVATED`, `LOGIN_FAILED` |
 | entity_type, entity_id | VARCHAR(40), BIGINT | Affected record |
 | old_values, new_values | TEXT | JSON text. `TEXT` instead of MySQL `JSON`, for H2 compatibility |
@@ -793,6 +834,11 @@ The PDF is generated **inside the approval transaction**. A slip therefore exist
 **Indexes:** `(created_at)`, `(entity_type, entity_id)` and `(actor_user_id)`.
 - Successful actions are logged **in the same transaction**, so the log and the change commit together.
 - Failed or denied attempts are logged in a **separate transaction** (`REQUIRES_NEW`), so the entry survives the rollback.
+- **Unauthenticated actor (v3.3).** A `LOGIN_FAILED` for an email that has no account is recorded with `actor_user_id = NULL`, `actor_role = NULL` and `actor_name = 'ANONYMOUS'`, and the typed email in `new_values`.
+  - A failed login for an existing account records that user as the actor, as before.
+  - Passwords and other authentication secrets are never stored in `audit_logs`.
+  - `CHECK (actor_role IS NOT NULL OR actor_user_id IS NULL)`: a row that names a user always has a role. The role's allowed values are unchanged.
+  - **API follow-up (documentation only, no M5 scope change):** API Specification v1.1 defines `AuditLogResponse.actor.role` as non-nullable. Before the audit-log response is implemented, the API specification must be updated so that this field permits `null` for an anonymous actor. The anonymous actor is never assigned an invented role.
 
 ---
 
@@ -831,11 +877,11 @@ The PDF is generated **inside the approval transaction**. A slip therefore exist
 | Approve, reject or withdraw revision | Lock faculty row. Conditional update `WHERE status='PENDING_APPROVAL'`. Release the month key unless approved. If INITIAL and approved: `initial_salary_approved=true`, user → INVITED, activation token. **If the effective month has passed and has no entitlement: insert `payroll_deferrals` (OPEN).** Notify, audit. Email after commit | Faculty lock + conditional update + `@Version`. A double approval gets 409. UNIQUE deferral per faculty-month |
 | Approve DOJ change | Lock faculty row. Check `initial_salary_approved=false`. Update DOJ and the first employment period. Supersede the pending INITIAL proposal and insert its replacement (new policy lookup). Audit, notify | Faculty lock. Month-key UNIQUE |
 | Edit LOP / decide LOP request | Lock faculty row, verify unlocked, update, audit | Faculty lock. UNIQUE pending marker |
-| **Submit payroll: Tx 1** (all batch types, v3) | Idempotency check; insert the batch (`PROCESSING`); **month rule checked once, against `created_at`**; lock the selected faculty rows (ascending id); create missing LOP records; eligibility + calculation; insert items as QUEUED (frozen inputs + reservation) or EXCLUDED (reason) | UNIQUE `idempotency_key`. Faculty locks. **Reservation UNIQUE** (faculty, year, month, marker) |
-| **Materialize one item** (first run and recovery, v3) | Separate bean, `REQUIRES_NEW`: lock faculty + item; skip unless QUEUED; verify duplicates/state and frozen inputs (fingerprint recomputed with the employed-ranges rule: SCHEDULED reactivations projected, VOIDED ones excluded); calculate **from frozen inputs only**; must equal the expected amounts; insert or update entitlement, attempt (`submitted_at = batch.created_at`) and periods; deferral → USED; item → SUBMITTED; or item → EXCLUDED (`ALREADY_SUBMITTED` / `SUBMISSION_VERIFICATION_FAILED`) | Faculty + item locks. **UNIQUE(faculty, year, month)** on entitlements → 409. UNIQUE `attempt_id` on items. One failing member never rolls back the others |
+| **Submit payroll: Tx 1** (all batch types, v3) | Idempotency check; insert the batch (`PROCESSING`); **month rule checked once, against `created_at`**; lock the selected faculty rows (ascending id); create missing LOP records; eligibility + calculation; insert items as QUEUED (frozen inputs, including a resubmission's correction note (v3.3), + reservation) or EXCLUDED (reason) | UNIQUE `idempotency_key`. Faculty locks. **Reservation UNIQUE** (faculty, year, month, marker) |
+| **Materialize one item** (first run and recovery, v3) | Separate bean, `REQUIRES_NEW`: lock faculty + item; skip unless QUEUED; verify duplicates/state and frozen inputs (fingerprint recomputed with the employed-ranges rule: SCHEDULED reactivations projected, VOIDED ones excluded); calculate **from frozen inputs only**; must equal the expected amounts; insert or update entitlement, attempt (`submitted_at = batch.created_at`; correction note copied from the item, v3.3) and periods; deferral → USED; item → SUBMITTED; or item → EXCLUDED (`ALREADY_SUBMITTED` / `SUBMISSION_VERIFICATION_FAILED`) | Faculty + item locks. **UNIQUE(faculty, year, month)** on entitlements → 409. UNIQUE `attempt_id` on items. One failing member never rolls back the others |
 | **Finalize batch** | Lock the batch row; confirm no QUEUED items; counts; `COMPLETED` / `PARTIALLY_COMPLETED` | Conditional `WHERE processing_status='PROCESSING'` |
 | Recovery (start-up / "Resume batch") | Re-runs **Materialize** for QUEUED items, then **Finalize**. No new batch, no new items, no month-rule check | As above |
-| Resubmit rejected | A `RESUBMISSION` batch through the same three steps. The item freezes `expected_entitlement_id` and the next attempt number | Entitlement status + `latest_attempt_number` verified at materialization; `@Version` |
+| Resubmit rejected | A `RESUBMISSION` batch through the same three steps. The item freezes `expected_entitlement_id`, the next attempt number and the correction note (v3.3) | Entitlement status + `latest_attempt_number` verified at materialization; `@Version` |
 | **Approve payment** | Conditional update attempt → APPROVED, entitlement → SUCCESSFUL, generate PDF, insert slip, notify Faculty, audit | Conditional update `WHERE decision='PENDING'`. UNIQUE slip on entitlement. "Approve all eligible" = one transaction per item, with results reported per item |
 | Schedule deactivation | Lock faculty row, apply the decision-5 guard (QUEUED counts as pending), insert the change (SCHEDULED), set the open period's `end_date` and `ended_by_change_id`, audit | Faculty lock. Scheduled marker unique |
 | Schedule reactivation (v3.1) | Lock user and faculty rows, apply the **scheduling guard** against month(*R*)'s payroll state (the only point where payroll state is checked), record `basis_period_id`, insert the change (SCHEDULED), audit. **No period is created yet.** From commit, payroll projects employment from *R* | Faculty lock. Scheduled marker unique |
@@ -900,7 +946,7 @@ Watch out: Spring ignores `@Transactional` when a method calls another method **
 | One entitlement per faculty-month; 409 | `payroll_entitlements` UNIQUE(faculty, year, month) |
 | Double-click protection | `payroll_batches.idempotency_key` UNIQUE; conditional decision updates |
 | Partial approval; per-item tracking | One attempt per faculty; per-item decision |
-| Rejected attempts preserved; resubmission | `payroll_attempts` (never deleted), `attempt_number`, `correction_note` |
+| Rejected attempts preserved; resubmission | `payroll_attempts` (never deleted), `attempt_number`, `correction_note`; the note frozen on `payroll_batch_items.correction_note` so recovery writes the same text (v3.3) |
 | Net > 0 | CHECK on `salary_revisions.net_amount` and `payroll_attempts.net_amount`; exclusion `NET_NOT_POSITIVE` |
 | Batch summary with excluded members | `payroll_batches` counts + `payroll_batch_items` (EXCLUDED + reason) |
 | Bulk crash recovery without duplicates (correction A) | `payroll_batches.processing_status`; QUEUED items; item status committed with its payroll rows; entitlement UNIQUE |
@@ -911,6 +957,7 @@ Watch out: Spring ignores `@Transactional` when a method calls another method **
 | Immutable history and slips | Snapshot columns, stored PDF + SHA-256, MySQL triggers |
 | Split-month slip | `payroll_attempt_periods` (1–2 rows) |
 | Notifications | `notifications` + index |
+| Failed login with an unknown email audited without inventing a user or role (v3.3) | `audit_logs`: NULL `actor_user_id` and `actor_role`, `actor_name = 'ANONYMOUS'`, email in `new_values`; CHECK role present whenever a user is named |
 | Immutable audit logs, Higher Admin only | `audit_logs` (insert-only, triggers); endpoint secured to HIGHER_ADMIN |
 | Dashboards and reports; no department reporting | Aggregates over entitlements, attempts, users, requests; indexes |
 | Indian financial year | Service-level date range (Apr–Mar) |
@@ -986,3 +1033,15 @@ There are **no remaining open questions** that affect the schema.
 | Header source reference corrected to `REQUIREMENTS.md` v1.3.1 | Header |
 
 **Table count:** still **21**. There are no schema changes in v3.2: the existing `account_status_changes.state` column already carries the lifecycle.
+
+## 18. Changes proposed in v3.3 (Milestone 5 planning)
+
+| Change | Sections |
+|---|---|
+| **Frozen correction note (decision 9A).** New nullable column `payroll_batch_items.correction_note VARCHAR(1000)`. The QUEUED consistency CHECK gains `(expected_attempt_number = 1 AND correction_note IS NULL) OR (expected_attempt_number > 1 AND correction_note IS NOT NULL)`. The application rejects blank (after trimming) and over-1,000-character notes. The note is captured in Transaction 1, copied unchanged into the attempt at materialization, never replaced during recovery, and has no update path after queueing | §6.2, §11, §13 |
+| **Anonymous actor for failed logins (decision 10A).** `audit_logs.actor_role` may be NULL, but only for an unauthenticated actor. A `LOGIN_FAILED` for an unknown email stores NULL user and role, `actor_name = 'ANONYMOUS'` and the typed email in `new_values`. New `CHECK (actor_role IS NOT NULL OR actor_user_id IS NULL)`. Known-user failures are unchanged, and secrets are never stored. Follow-up: API v1.1 must allow a `null` `AuditLogResponse.actor.role` before the audit-log response is implemented | §8, §13 |
+
+**Table count:** still **21**. One new column (`payroll_batch_items.correction_note`) and the related constraints: the extended QUEUED consistency CHECK and the new `audit_logs` actor CHECK. No existing business workflow or table was otherwise changed. The two approved additions are limited to the frozen resubmission correction note and the anonymous failed-login audit representation. Both additions introduce new rules: the two-way correction-note rule (with its application validation) and the anonymous-actor rule for failed logins.
+
+Individual decisions 9A and 10A were approved on 2026-12-05, and this complete v3.3 document was **APPROVED** by Nitya on 2026-12-05.
+
