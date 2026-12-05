@@ -228,3 +228,47 @@ CK ck_salary_revisions_rejection_reason
 CK ck_salary_revisions_closure_reason
 CK ck_salary_revisions_pending_marker
 CK ck_salary_revisions_month_key_status
+
+# ---------------------------------------------------------------- V3 (2 tables)
+
+== lop_records
+id BIGINT NOT NULL
+faculty_id BIGINT NOT NULL
+salary_year SMALLINT NOT NULL
+salary_month TINYINT NOT NULL
+unpaid_days SMALLINT NOT NULL
+entered_by_user_id BIGINT NOT NULL
+entered_at DATETIME(6) NOT NULL
+updated_by_user_id BIGINT NULL
+updated_at DATETIME(6) NULL
+version BIGINT NOT NULL
+FK fk_lop_records_faculty(faculty_id) -> faculty(id)
+FK fk_lop_records_entered_by(entered_by_user_id) -> users(id)
+FK fk_lop_records_updated_by(updated_by_user_id) -> users(id)
+UK uk_lop_records_faculty_month(faculty_id, salary_year, salary_month)
+CK ck_lop_records_salary_year
+CK ck_lop_records_salary_month
+CK ck_lop_records_unpaid_days
+
+== lop_correction_requests
+id BIGINT NOT NULL
+lop_record_id BIGINT NOT NULL
+requested_by_user_id BIGINT NOT NULL
+current_unpaid_days SMALLINT NOT NULL
+requested_unpaid_days SMALLINT NOT NULL
+explanation VARCHAR(1000) NOT NULL
+status VARCHAR(10) NOT NULL
+decided_by_user_id BIGINT NULL
+decided_at DATETIME(6) NULL
+rejection_reason VARCHAR(1000) NULL
+pending_marker CHAR(1) NULL
+created_at DATETIME(6) NOT NULL
+version BIGINT NOT NULL
+FK fk_lop_correction_requests_lop_record(lop_record_id) -> lop_records(id)
+FK fk_lop_correction_requests_requested_by(requested_by_user_id) -> users(id)
+FK fk_lop_correction_requests_decided_by(decided_by_user_id) -> users(id)
+UK uk_lop_correction_requests_pending_marker(lop_record_id, pending_marker)
+CK ck_lop_correction_requests_requested_days
+CK ck_lop_correction_requests_status
+CK ck_lop_correction_requests_rejection_reason
+CK ck_lop_correction_requests_pending_marker

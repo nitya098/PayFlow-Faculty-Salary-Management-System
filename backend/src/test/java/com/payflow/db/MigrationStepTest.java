@@ -23,12 +23,14 @@ class MigrationStepTest {
             1, List.of("users", "faculty", "employee_id_counter", "employment_periods",
                     "account_status_changes", "account_tokens", "profile_change_requests",
                     "profile_change_items"),
-            2, List.of("salary_policy_versions", "salary_revisions"));
+            2, List.of("salary_policy_versions", "salary_revisions"),
+            3, List.of("lop_records", "lop_correction_requests"));
 
     static Stream<Arguments> steps() {
         return Stream.of(
                 Arguments.of(1, 8),
-                Arguments.of(2, 10));
+                Arguments.of(2, 10),
+                Arguments.of(3, 12));
     }
 
     @ParameterizedTest(name = "after V{0}: {1} tables")
