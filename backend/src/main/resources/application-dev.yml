@@ -1,0 +1,18 @@
+# Development profile: local MySQL 8.
+#
+# Values come from environment variables. For local use they may also be read from
+# PayFlow/.env (git-ignored), resolved relative to the working directory PayFlow/backend.
+# There are no defaults: a missing value stops start-up with a clear error.
+
+spring:
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: ${PAYFLOW_DB_URL}
+    username: ${PAYFLOW_DB_USERNAME}
+    password: ${PAYFLOW_DB_PASSWORD}
+  flyway:
+    # Flyway uses its own connection with the migration account (DDL rights);
+    # the application pool above uses the restricted application account.
+    user: ${PAYFLOW_DB_MIGRATION_USERNAME}
+    password: ${PAYFLOW_DB_MIGRATION_PASSWORD}

@@ -33,6 +33,37 @@
             <artifactId>spring-boot-starter</artifactId>
         </dependency>
 
+        <!-- Database access: DataSource (HikariCP) for Flyway, and JdbcTemplate for tests.
+             M6 adds spring-boot-starter-data-jpa, which includes this starter. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <!-- Flyway schema migrations, with its MySQL support module. -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
+        <!-- MySQL 8 JDBC driver (dev and prod profiles). -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- H2 in MySQL mode: automated tests only, never packaged in the jar. -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Testing: JUnit 5, AssertJ, Mockito and Spring Boot test support. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
