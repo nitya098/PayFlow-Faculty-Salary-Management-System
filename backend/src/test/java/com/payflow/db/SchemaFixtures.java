@@ -14,24 +14,24 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 /**
  * Valid rows for every table, each with an explicit value in every column, so a test can
  * change one value and see exactly one constraint react. Used inside rolled-back test
- * transactions only.
+ * transactions only: by the H2 tests here and by the MySQL harness (com.payflow.mysql).
  */
-final class SchemaFixtures {
+public final class SchemaFixtures {
 
-    static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 5, 10, 0);
-    static final LocalDate TODAY = LocalDate.of(2026, 12, 5);
+    public static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 5, 10, 0);
+    public static final LocalDate TODAY = LocalDate.of(2026, 12, 5);
 
     private static final AtomicInteger SEQUENCE = new AtomicInteger(1000);
 
     private final JdbcTemplate jdbc;
 
-    SchemaFixtures(JdbcTemplate jdbc) {
+    public SchemaFixtures(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
     // ------------------------------------------------------------------ generic helpers
 
-    static Map<String, Object> row(Object... keysAndValues) {
+    public static Map<String, Object> row(Object... keysAndValues) {
         Map<String, Object> row = new LinkedHashMap<>();
         for (int i = 0; i < keysAndValues.length; i += 2) {
             row.put((String) keysAndValues[i], keysAndValues[i + 1]);
@@ -40,22 +40,22 @@ final class SchemaFixtures {
     }
 
     /** A copy of {@code base} with the given columns replaced. */
-    static Map<String, Object> with(Map<String, Object> base, Object... keysAndValues) {
+    public static Map<String, Object> with(Map<String, Object> base, Object... keysAndValues) {
         Map<String, Object> copy = new LinkedHashMap<>(base);
         copy.putAll(row(keysAndValues));
         return copy;
     }
 
-    static int next() {
+    public static int next() {
         return SEQUENCE.incrementAndGet();
     }
 
-    static BigDecimal money(String value) {
+    public static BigDecimal money(String value) {
         return new BigDecimal(value);
     }
 
     /** INSERT with explicit columns; returns the generated id (or -1 for tables without one). */
-    long insert(String table, Map<String, Object> row) {
+    public long insert(String table, Map<String, Object> row) {
         String columns = String.join(", ", row.keySet());
         String marks = row.keySet().stream().map(k -> "?").collect(Collectors.joining(", "));
         String sql = "INSERT INTO " + table + " (" + columns + ") VALUES (" + marks + ")";
@@ -68,17 +68,18 @@ final class SchemaFixtures {
             }
             return ps;
         }, keys);
-        Number key = keys.getKeys() == null || keys.getKeys().isEmpty() ? null : (Number) keys.getKeys().get("id");
-        return key == null ? -1 : key.longValue();
+        // H2 names the key "id"; MySQL Connector/J names it "GENERATED_KEY". There is one key at most.
+        Map<String, Object> generated = keys.getKeys();
+        return generated == null || generated.isEmpty() ? -1 : ((Number) generated.values().iterator().next()).longValue();
     }
 
-    long seedPolicyId() {
+    public long seedPolicyId() {
         return jdbc.queryForObject("SELECT id FROM salary_policy_versions WHERE version_number = 1", Long.class);
     }
 
     // ------------------------------------------------------------------ identity (V1)
 
-    Map<String, Object> userRow(String role) {
+    public Map<String, Object> userRow(String role) {
         int n = next();
         return row(
                 "email", "User" + n + "@Example.com",
@@ -99,11 +100,11 @@ final class SchemaFixtures {
                 "version", 0L);
     }
 
-    long user(String role) {
+    public long user(String role) {
         return insert("users", userRow(role));
     }
 
-    Map<String, Object> facultyRow(long userId) {
+    public Map<String, Object> facultyRow(long userId) {
         int n = next();
         return row(
                 "user_id", userId,
@@ -120,11 +121,11 @@ final class SchemaFixtures {
                 "updated_at", NOW);
     }
 
-    long faculty() {
+    public long faculty() {
         return insert("faculty", facultyRow(user("FACULTY")));
     }
 
-    Map<String, Object> periodRow(long facultyId, LocalDate start, LocalDate end) {
+    public Map<String, Object> periodRow(long facultyId, LocalDate start, LocalDate end) {
         return row(
                 "faculty_id", facultyId,
                 "start_date", start,
@@ -134,7 +135,7 @@ final class SchemaFixtures {
                 "open_marker", end == null ? "Y" : null);
     }
 
-    Map<String, Object> statusChangeRow(long userId, long actorId, String state) {
+    public Map<String, Object> statusChangeRow(long userId, long actorId, String state) {
         return row(
                 "user_id", userId,
                 "change_type", "DEACTIVATION",
@@ -151,7 +152,7 @@ final class SchemaFixtures {
                 "scheduled_marker", "SCHEDULED".equals(state) ? "Y" : null);
     }
 
-    Map<String, Object> tokenRow(long userId) {
+    public Map<String, Object> tokenRow(long userId) {
         return row(
                 "user_id", userId,
                 "token_type", "ACTIVATION",
@@ -162,7 +163,7 @@ final class SchemaFixtures {
                 "created_at", NOW);
     }
 
-    Map<String, Object> profileRequestRow(long targetUserId, String status) {
+    public Map<String, Object> profileRequestRow(long targetUserId, String status) {
         return row(
                 "target_user_id", targetUserId,
                 "requested_by_user_id", targetUserId,
@@ -178,14 +179,14 @@ final class SchemaFixtures {
                 "version", 0L);
     }
 
-    Map<String, Object> profileItemRow(long requestId, String field) {
+    public Map<String, Object> profileItemRow(long requestId, String field) {
         return row("request_id", requestId, "field_name", field, "old_value", "Old", "new_value", "New");
     }
 
     // ------------------------------------------------------------------ salary (V2)
 
     /** A revision with consistent arithmetic: gross 13500.00, deductions 1300.00, net 12200.00. */
-    Map<String, Object> revisionRow(long facultyId, String status, Integer monthKey) {
+    public Map<String, Object> revisionRow(long facultyId, String status, Integer monthKey) {
         long admin = user("ADMIN");
         boolean closed = "WITHDRAWN".equals(status) || "SUPERSEDED".equals(status);
         return row(
@@ -220,13 +221,13 @@ final class SchemaFixtures {
                 "version", 0L);
     }
 
-    long approvedRevision(long facultyId, int monthKey) {
+    public long approvedRevision(long facultyId, int monthKey) {
         return insert("salary_revisions", revisionRow(facultyId, "APPROVED", monthKey));
     }
 
     // ------------------------------------------------------------------ LOP (V3)
 
-    Map<String, Object> lopRow(long facultyId, int year, int month) {
+    public Map<String, Object> lopRow(long facultyId, int year, int month) {
         return row(
                 "faculty_id", facultyId,
                 "salary_year", year,
@@ -239,11 +240,11 @@ final class SchemaFixtures {
                 "version", 0L);
     }
 
-    long lop(long facultyId, int year, int month) {
+    public long lop(long facultyId, int year, int month) {
         return insert("lop_records", lopRow(facultyId, year, month));
     }
 
-    Map<String, Object> lopRequestRow(long lopId, String status) {
+    public Map<String, Object> lopRequestRow(long lopId, String status) {
         return row(
                 "lop_record_id", lopId,
                 "requested_by_user_id", user("FACULTY"),
@@ -261,7 +262,7 @@ final class SchemaFixtures {
 
     // ------------------------------------------------------------------ payroll (V4)
 
-    Map<String, Object> batchRow(String type) {
+    public Map<String, Object> batchRow(String type) {
         int n = next();
         return row(
                 "batch_reference", "PB-2026-12-" + n,
@@ -281,11 +282,11 @@ final class SchemaFixtures {
                 "created_at", NOW);
     }
 
-    long batch() {
+    public long batch() {
         return insert("payroll_batches", batchRow("INDIVIDUAL"));
     }
 
-    Map<String, Object> entitlementRow(long facultyId, int year, int month) {
+    public Map<String, Object> entitlementRow(long facultyId, int year, int month) {
         return row(
                 "faculty_id", facultyId,
                 "salary_year", year,
@@ -300,11 +301,11 @@ final class SchemaFixtures {
                 "version", 0L);
     }
 
-    long entitlement(long facultyId, int year, int month) {
+    public long entitlement(long facultyId, int year, int month) {
         return insert("payroll_entitlements", entitlementRow(facultyId, year, month));
     }
 
-    Map<String, Object> deferralRow(long facultyId, long revisionId, String status, Long entitlementId) {
+    public Map<String, Object> deferralRow(long facultyId, long revisionId, String status, Long entitlementId) {
         return row(
                 "faculty_id", facultyId,
                 "salary_year", 2026,
@@ -318,7 +319,7 @@ final class SchemaFixtures {
     }
 
     /** An attempt: gross 13500.00, deductions 1300.00, net 12200.00. */
-    Map<String, Object> attemptRow(long entitlementId, int number, long batchId, long lopId, String decision) {
+    public Map<String, Object> attemptRow(long entitlementId, int number, long batchId, long lopId, String decision) {
         long admin = user("ADMIN");
         return row(
                 "entitlement_id", entitlementId,
@@ -347,7 +348,7 @@ final class SchemaFixtures {
     }
 
     /** A complete payroll context: faculty, approved revision, LOP record, batch and entitlement. */
-    PayrollContext payrollContext() {
+    public PayrollContext payrollContext() {
         long facultyId = faculty();
         long revisionId = approvedRevision(facultyId, 202601);
         long lopId = lop(facultyId, 2026, 12);
@@ -356,10 +357,10 @@ final class SchemaFixtures {
         return new PayrollContext(facultyId, revisionId, lopId, batchId, entitlementId);
     }
 
-    record PayrollContext(long facultyId, long revisionId, long lopId, long batchId, long entitlementId) {
+    public record PayrollContext(long facultyId, long revisionId, long lopId, long batchId, long entitlementId) {
     }
 
-    Map<String, Object> periodAmountsRow(long attemptId, long revisionId) {
+    public Map<String, Object> periodAmountsRow(long attemptId, long revisionId) {
         return row(
                 "attempt_id", attemptId,
                 "period_number", 1,
@@ -386,7 +387,7 @@ final class SchemaFixtures {
     }
 
     /** A QUEUED single-period item with every frozen input set. */
-    Map<String, Object> queuedItemRow(PayrollContext ctx, long batchId, int expectedAttempt, String note) {
+    public Map<String, Object> queuedItemRow(PayrollContext ctx, long batchId, int expectedAttempt, String note) {
         return row(
                 "batch_id", batchId,
                 "faculty_id", ctx.facultyId(),
@@ -424,7 +425,7 @@ final class SchemaFixtures {
     }
 
     /** An EXCLUDED item (excluded during submission, so no frozen inputs). */
-    Map<String, Object> excludedItemRow(long facultyId, long batchId) {
+    public Map<String, Object> excludedItemRow(long facultyId, long batchId) {
         return row(
                 "batch_id", batchId,
                 "faculty_id", facultyId,
@@ -463,7 +464,7 @@ final class SchemaFixtures {
 
     // ------------------------------------------------------------------ slips, notifications, audit (V5)
 
-    Map<String, Object> slipRow(long entitlementId, long attemptId) {
+    public Map<String, Object> slipRow(long entitlementId, long attemptId) {
         return row(
                 "entitlement_id", entitlementId,
                 "attempt_id", attemptId,
@@ -473,7 +474,7 @@ final class SchemaFixtures {
                 "generated_at", NOW);
     }
 
-    Map<String, Object> notificationRow(long recipientId) {
+    public Map<String, Object> notificationRow(long recipientId) {
         return row(
                 "recipient_user_id", recipientId,
                 "type", "PAYROLL_REJECTED",
@@ -487,7 +488,7 @@ final class SchemaFixtures {
                 "created_at", NOW);
     }
 
-    Map<String, Object> auditRow(Long actorUserId, String actorName, String actorRole, String action) {
+    public Map<String, Object> auditRow(Long actorUserId, String actorName, String actorRole, String action) {
         return row(
                 "actor_user_id", actorUserId,
                 "actor_name", actorName,
