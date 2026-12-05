@@ -2,7 +2,7 @@
 
 PayFlow is a full-stack web application for managing faculty salaries in an academic institution. It is being built as the Enterprise Software Design (ESD) mini project.
 
-> **Development status:** Planning is complete (Milestones 1 to 3). **No application code has been written yet.** The features described below are the planned scope, not implemented functionality. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the current milestone.
+> **Development status:** Planning is complete (Milestones 1 to 3), and the Spring Boot backend skeleton exists (Milestone 4). **No application features have been implemented yet.** The features described below are the planned scope, not implemented functionality. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the current milestone.
 
 ## Overview
 
@@ -40,7 +40,7 @@ The full scope is defined in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ```
 PayFlow/
-├── backend/              Spring Boot application (generated in Milestone 4)
+├── backend/              Spring Boot 3.5.16 application (Maven Wrapper, Java 17)
 ├── frontend/             React application (generated in Milestone 14)
 ├── docs/
 │   ├── REQUIREMENTS.md
@@ -49,6 +49,7 @@ PayFlow/
 │   └── PROJECT_STRUCTURE.md
 ├── PROJECT_PROGRESS.md
 ├── README.md
+├── .gitattributes        Line endings for the Maven Wrapper scripts
 └── .gitignore
 ```
 
@@ -64,7 +65,17 @@ PayFlow/
 
 ## Getting started
 
-Build and run instructions will be added once the backend (Milestone 4) and frontend (Milestone 14) are generated.
+### Backend (skeleton only, Milestone 4)
+
+Requires JDK 17. No global Maven install or database is needed: the Maven Wrapper downloads the right Maven version. Run these in PowerShell from `PayFlow\backend`:
+
+```powershell
+.\mvnw.cmd test            # run the automated tests
+.\mvnw.cmd clean verify    # full build: compile, test, package
+.\mvnw.cmd spring-boot:run # start the application
+```
+
+The backend currently only starts and stops; it has no API endpoints yet. Database setup instructions will be added in Milestone 5, and frontend instructions in Milestone 14.
 
 ## Security note
 

@@ -5,10 +5,10 @@ _Last updated: 2026-12-05_
 ## Status at a glance
 | Item | Value |
 |---|---|
-| Current milestone | **M3 completed and approved (2026-12-05).** M4 not started; waiting for Nitya's next instruction |
+| Current milestone | **M4 completed (2026-12-05).** M5 not started; waiting for Nitya's instruction |
 | Repository | Initialized 2026-12-05 at `PayFlow/`, branch `main`, remote `origin` → `github.com/nitya098/PayFlow-Faculty-Salary-Management-System` |
-| Last successful Git commit | `3793f16` (`3793f16cb6677d6036ca74e55bd302854e4aa90d`): `chore: initialize PayFlow repository with planning docs`, pushed to `origin/main` on 2026-12-05 |
-| Code written | None (on purpose) |
+| Last successful code commit | `675d20d` (`675d20d85a6f7d125b10f4f592412430c63ad79f`): `test(backend): add application context startup test`, pushed to `origin/main` on 2026-12-05. This progress update is committed right after it (see `git log`) |
+| Code written | Backend skeleton only: `PayFlowApplication`, `application.yml`, one startup test. No business logic, entities or database objects |
 
 ## Milestones
 | # | Milestone | Status |
@@ -16,7 +16,7 @@ _Last updated: 2026-12-05_
 | M1 | Requirements clarification and engineering decisions | ✅ Done (approved 2026-12-04) |
 | M2 | Database design | ✅ **COMPLETED / APPROVED**: Database Design v3.2 (21 tables), approved 2026-12-04 |
 | M3 | API specification and project structure | ✅ **COMPLETED / APPROVED**, 2026-12-05: API specification v1.1 (87 endpoints) + project structure v1.0 |
-| M4 | Initialize repo, Spring Boot backend (3.5.x) and Git | ◐ Repository initialized and pushed (2026-12-05, `3793f16`). Spring Boot backend not started |
+| M4 | Initialize repo, Spring Boot backend (3.5.x) and Git | ✅ **COMPLETED**, 2026-12-05: Spring Boot 3.5.16 on Java 17, Maven Wrapper, startup test passing, `clean verify` green |
 | M5 | MySQL / H2 profiles, Flyway, connectivity test | ⏳ |
 | M6 | Entities, repositories, DTOs, exception handling | ⏳ |
 | M7 | Authentication: sessions, CSRF, activation, reset, Higher Admin bootstrap | ⏳ |
@@ -90,17 +90,33 @@ See `docs/REQUIREMENTS.md` §21 for the full list. In short:
 ## Open questions
 None. OQ-1 to OQ-3 were resolved on 2026-12-05 as VD-1 to VD-3 (see the decision log).
 
+## Milestone 4 record (started and completed 2026-12-05)
+- **Versions (confirmed by the build):** Spring Boot **3.5.16** (parent POM), Java **17.0.12** (`release 17`), Maven Wrapper **3.3.4** running Maven **3.9.16**. Source encoding UTF-8.
+- **Coordinates:** `groupId` `com.payflow`, `artifactId` `payflow-backend`, root package `com.payflow`, main class `PayFlowApplication`.
+- **How it was generated:** start.spring.io no longer generates Spring Boot 3.5.x (it rejects `bootVersion=3.5.16` and offers only 4.x). The project was generated there and the parent was pinned to 3.5.16 before the first build; Spring Boot 4 was never built. The wrapper's Maven was set to 3.9.16 (the 3.9 line Spring Boot 3.5 is built and tested with) instead of Initializr's default 3.10.2.
+- **Dependencies (M4 scope only):** `spring-boot-starter`, `spring-boot-starter-test`. Web, Security, JPA, Validation, Mail, Flyway, MySQL, H2, springdoc, OpenPDF and POI are added in the milestones that use them (versions per `docs/API_SPECIFICATION.md` §22).
+- **Files:** `backend/pom.xml`, `backend/mvnw`, `backend/mvnw.cmd`, `backend/.mvn/wrapper/maven-wrapper.properties`, `backend/src/main/java/com/payflow/PayFlowApplication.java`, `backend/src/main/resources/application.yml`, `backend/src/test/java/com/payflow/PayFlowApplicationTests.java`, root `.gitattributes` (`mvnw` → LF, `*.cmd` → CRLF). `backend/.gitkeep` removed.
+- **Verification (actual results):**
+  - `.\mvnw.cmd spring-boot:run`: `Started PayFlowApplication in 0.93 seconds`; no database needed.
+  - `.\mvnw.cmd test`: Tests run: 1, Failures: 0, Errors: 0, Skipped: 0. BUILD SUCCESS.
+  - `.\mvnw.cmd clean verify`: same test result, jar `payflow-backend-0.0.1-SNAPSHOT.jar` repackaged by spring-boot 3.5.16. BUILD SUCCESS.
+- **Commits (all pushed to `origin/main` and verified against GitHub):**
+  - `985480d` chore(backend): initialize Spring Boot Maven project
+  - `0d192cd` chore(backend): add base application configuration
+  - `675d20d` test(backend): add application context startup test
+  - this progress update (docs)
+- **Known issues / notes:**
+  - `JAVA_HOME` is not set on this machine. Builds work because `java` 17 is on PATH, but setting `JAVA_HOME=C:\Program Files\Java\jdk-17` is recommended (IntelliJ uses its own JDK setting).
+  - Maven prints harmless `[INFO] Artifact ... cached from a remote repository ID that is unavailable` lines because the local `~/.m2` cache was filled by other projects. They don't affect the build.
+  - `.env.example` (planned at the repo root) is deferred to M5, when the first environment variables are actually read.
+  - GitHub reported the repository as public on 2026-12-05 even though it was meant to be private; check the repo's visibility setting.
+- **Remaining M4 tasks:** none.
+
 ## Next milestone (not started)
-**M4: Initialize the repository and the Spring Boot backend.**
-- **In scope:**
-  - `git init` at `PayFlow/`, with `.gitignore`, `.gitattributes`, `.env.example`, `README.md` skeleton and the four docs.
-  - Generate `backend/` with Spring Initializr (Spring Boot 3.5.16, Java 17, Maven Wrapper) and the planned dependencies.
-  - A minimal `PayFlowApplication` that starts.
-  - First verified commit.
-- **Out of scope:** entities, migrations, the database connection (M5), and security rules (M7).
+**M5: MySQL / H2 profiles, Flyway, connectivity test.** Recommended next step: review the M5 plan (profiles `dev`/`test`/`prod`, env-var placeholders, `.env.example`) before any database dependency is added.
 
 ## Pending on Nitya
-- The instruction to start M4. M4 has **not** been started.
+- The instruction to start M5. M5 has **not** been started.
 
 ## Documents
 - `docs/REQUIREMENTS.md`: finalized requirements v1.3.1
