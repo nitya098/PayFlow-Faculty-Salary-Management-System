@@ -5,9 +5,9 @@ _Last updated: 2026-12-05_
 ## Status at a glance
 | Item | Value |
 |---|---|
-| Current milestone | **M4 completed (2026-12-05).** M5 not started; waiting for Nitya's instruction |
+| Current milestone | **M4 completed (2026-12-05).** M5 in progress (plan revision 3.4 approved 2026-12-05) |
 | Repository | Initialized 2026-12-05 at `PayFlow/`, branch `main`, remote `origin` → `github.com/nitya098/PayFlow-Faculty-Salary-Management-System` |
-| Last successful code commit | `675d20d` (`675d20d85a6f7d125b10f4f592412430c63ad79f`): `test(backend): add application context startup test`, pushed to `origin/main` on 2026-12-05. This progress update is committed right after it (see `git log`) |
+| Last M4 commit | `53c6612`: `docs: record Milestone 4 backend initialization`, pushed to `origin/main` on 2026-12-05. Last M4 code commit: `675d20d` (`test(backend): add application context startup test`). A commit never records its own hash; each progress update records the hashes before it |
 | Code written | Backend skeleton only: `PayFlowApplication`, `application.yml`, one startup test. No business logic, entities or database objects |
 
 ## Milestones
@@ -104,19 +104,16 @@ None. OQ-1 to OQ-3 were resolved on 2026-12-05 as VD-1 to VD-3 (see the decision
   - `985480d` chore(backend): initialize Spring Boot Maven project
   - `0d192cd` chore(backend): add base application configuration
   - `675d20d` test(backend): add application context startup test
-  - this progress update (docs)
+  - `53c6612` docs: record Milestone 4 backend initialization
 - **Known issues / notes:**
   - `JAVA_HOME` is not set on this machine. Builds work because `java` 17 is on PATH, but setting `JAVA_HOME=C:\Program Files\Java\jdk-17` is recommended (IntelliJ uses its own JDK setting).
   - Maven prints harmless `[INFO] Artifact ... cached from a remote repository ID that is unavailable` lines because the local `~/.m2` cache was filled by other projects. They don't affect the build.
   - `.env.example` (planned at the repo root) is deferred to M5, when the first environment variables are actually read.
-  - GitHub reported the repository as public on 2026-12-05 even though it was meant to be private; check the repo's visibility setting.
+  - The GitHub repository is intentionally **public** (Nitya's decision, 2026-12-05).
 - **Remaining M4 tasks:** none.
 
-## Next milestone (not started)
-**M5: MySQL / H2 profiles, Flyway, connectivity test.** Recommended next step: review the M5 plan (profiles `dev`/`test`/`prod`, env-var placeholders, `.env.example`) before any database dependency is added.
-
-## Pending on Nitya
-- The instruction to start M5. M5 has **not** been started.
+## Current milestone
+**M5: MySQL / H2 profiles, Flyway and the 21-table schema.** The M5 plan (revision 3.4) and Database Design v3.3 were approved by Nitya on 2026-12-05, and implementation has started. The M5 record is added when the milestone is verified.
 
 ## Documents
 - `docs/REQUIREMENTS.md`: finalized requirements v1.3.1
