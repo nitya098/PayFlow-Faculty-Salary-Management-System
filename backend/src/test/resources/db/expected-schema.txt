@@ -1,0 +1,152 @@
+# Expected PayFlow schema on H2 (common migrations V1-V6), written from
+# DATABASE_DESIGN v3.3 and the approved M5 plan (revision 3.4).
+#
+# "== table" starts a table. Column lines: "name TYPE NULL|NOT NULL [DEFAULT x]", in order.
+# FK name(column) -> table(column) | UK name(columns) | CK name | IX name.
+# The primary key (id) is H2-named and not listed. SchemaStructureTest requires an exact match.
+
+# ---------------------------------------------------------------- V1 (8 tables)
+
+== users
+id BIGINT NOT NULL
+email VARCHAR(254) NOT NULL
+email_normalized VARCHAR(254) NOT NULL
+password_hash VARCHAR(100) NULL
+role VARCHAR(20) NOT NULL
+higher_admin_marker CHAR(1) NULL
+first_name VARCHAR(60) NOT NULL
+last_name VARCHAR(60) NOT NULL
+phone CHAR(10) NOT NULL
+account_status VARCHAR(20) NOT NULL
+session_version INT NOT NULL DEFAULT 0
+activated_at DATETIME(6) NULL
+last_login_at DATETIME(6) NULL
+created_by_user_id BIGINT NULL
+created_at DATETIME(6) NOT NULL
+updated_at DATETIME(6) NOT NULL
+version BIGINT NOT NULL
+FK fk_users_created_by_user(created_by_user_id) -> users(id)
+UK uk_users_email_normalized(email_normalized)
+UK uk_users_higher_admin_marker(higher_admin_marker)
+CK ck_users_role
+CK ck_users_account_status
+CK ck_users_higher_admin_marker
+IX ix_users_last_name_first_name
+
+== faculty
+id BIGINT NOT NULL
+user_id BIGINT NOT NULL
+employee_number INT NOT NULL
+employee_id VARCHAR(10) NOT NULL
+date_of_birth DATE NOT NULL
+residential_address VARCHAR(500) NOT NULL
+designation VARCHAR(30) NOT NULL
+date_of_joining DATE NOT NULL
+employment_status VARCHAR(10) NOT NULL
+initial_salary_approved BOOLEAN NOT NULL DEFAULT FALSE
+version BIGINT NOT NULL
+created_at DATETIME(6) NOT NULL
+updated_at DATETIME(6) NOT NULL
+FK fk_faculty_user(user_id) -> users(id)
+UK uk_faculty_user(user_id)
+UK uk_faculty_employee_number(employee_number)
+UK uk_faculty_employee_id(employee_id)
+CK ck_faculty_designation
+CK ck_faculty_employment_status
+IX ix_faculty_date_of_birth
+
+== employee_id_counter
+id TINYINT NOT NULL
+next_value INT NOT NULL
+CK ck_employee_id_counter_single_row
+
+== employment_periods
+id BIGINT NOT NULL
+faculty_id BIGINT NOT NULL
+start_date DATE NOT NULL
+end_date DATE NULL
+started_by_change_id BIGINT NULL
+ended_by_change_id BIGINT NULL
+open_marker CHAR(1) NULL
+FK fk_employment_periods_faculty(faculty_id) -> faculty(id)
+FK fk_employment_periods_started_by_change(started_by_change_id) -> account_status_changes(id)
+FK fk_employment_periods_ended_by_change(ended_by_change_id) -> account_status_changes(id)
+UK uk_employment_periods_started_by_change(started_by_change_id)
+UK uk_employment_periods_ended_by_change(ended_by_change_id)
+UK uk_employment_periods_open_marker(faculty_id, open_marker)
+UK uk_employment_periods_faculty_start(faculty_id, start_date)
+CK ck_employment_periods_dates
+CK ck_employment_periods_open_marker
+
+== account_status_changes
+id BIGINT NOT NULL
+user_id BIGINT NOT NULL
+change_type VARCHAR(15) NOT NULL
+reason_code VARCHAR(20) NULL
+effective_date DATE NOT NULL
+remarks VARCHAR(500) NULL
+state VARCHAR(10) NOT NULL
+applied_at DATETIME(6) NULL
+voided_at DATETIME(6) NULL
+void_reason VARCHAR(500) NULL
+basis_period_id BIGINT NULL
+actor_user_id BIGINT NOT NULL
+created_at DATETIME(6) NOT NULL
+scheduled_marker CHAR(1) NULL
+FK fk_account_status_changes_user(user_id) -> users(id)
+FK fk_account_status_changes_actor(actor_user_id) -> users(id)
+FK fk_account_status_changes_basis_period(basis_period_id) -> employment_periods(id)
+UK uk_account_status_changes_scheduled_marker(user_id, scheduled_marker)
+CK ck_account_status_changes_change_type
+CK ck_account_status_changes_reason_code
+CK ck_account_status_changes_state
+CK ck_account_status_changes_void_reason
+CK ck_account_status_changes_deactivation_reason
+CK ck_account_status_changes_scheduled_marker
+
+== account_tokens
+id BIGINT NOT NULL
+user_id BIGINT NOT NULL
+token_type VARCHAR(20) NOT NULL
+token_hash CHAR(64) NOT NULL
+expires_at DATETIME(6) NOT NULL
+used_at DATETIME(6) NULL
+revoked_at DATETIME(6) NULL
+created_at DATETIME(6) NOT NULL
+FK fk_account_tokens_user(user_id) -> users(id)
+UK uk_account_tokens_token_hash(token_hash)
+CK ck_account_tokens_token_type
+
+== profile_change_requests
+id BIGINT NOT NULL
+target_user_id BIGINT NOT NULL
+requested_by_user_id BIGINT NOT NULL
+request_kind VARCHAR(30) NOT NULL
+approver_role VARCHAR(20) NOT NULL
+explanation VARCHAR(1000) NULL
+status VARCHAR(10) NOT NULL
+decided_by_user_id BIGINT NULL
+decided_at DATETIME(6) NULL
+rejection_reason VARCHAR(1000) NULL
+pending_marker CHAR(1) NULL
+created_at DATETIME(6) NOT NULL
+version BIGINT NOT NULL
+FK fk_profile_change_requests_target_user(target_user_id) -> users(id)
+FK fk_profile_change_requests_requested_by(requested_by_user_id) -> users(id)
+FK fk_profile_change_requests_decided_by(decided_by_user_id) -> users(id)
+UK uk_profile_change_requests_pending_marker(target_user_id, pending_marker)
+CK ck_profile_change_requests_request_kind
+CK ck_profile_change_requests_approver_role
+CK ck_profile_change_requests_status
+CK ck_profile_change_requests_rejection_reason
+CK ck_profile_change_requests_pending_marker
+
+== profile_change_items
+id BIGINT NOT NULL
+request_id BIGINT NOT NULL
+field_name VARCHAR(30) NOT NULL
+old_value VARCHAR(500) NOT NULL
+new_value VARCHAR(500) NOT NULL
+FK fk_profile_change_items_request(request_id) -> profile_change_requests(id)
+UK uk_profile_change_items_request_field(request_id, field_name)
+CK ck_profile_change_items_field_name

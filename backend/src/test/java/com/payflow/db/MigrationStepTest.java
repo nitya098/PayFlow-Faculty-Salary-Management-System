@@ -1,0 +1,48 @@
+package com.payflow.db;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+import javax.sql.DataSource;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/**
+ * Migrates a fresh, uniquely named H2 database to each version in turn and checks that
+ * exactly the tables of the migrations up to that version exist, no more and no fewer.
+ */
+class MigrationStepTest {
+
+    /** Tables created by each common migration. */
+    private static final Map<Integer, List<String>> TABLES_BY_VERSION = Map.of(
+            1, List.of("users", "faculty", "employee_id_counter", "employment_periods",
+                    "account_status_changes", "account_tokens", "profile_change_requests",
+                    "profile_change_items"));
+
+    static Stream<Arguments> steps() {
+        return Stream.of(
+                Arguments.of(1, 8));
+    }
+
+    @ParameterizedTest(name = "after V{0}: {1} tables")
+    @MethodSource("steps")
+    void eachStepCreatesExactlyItsTables(int version, int expectedCount) throws Exception {
+        DataSource dataSource = H2Schema.freshDatabase("step" + version);
+        var result = H2Schema.flyway(dataSource, String.valueOf(version)).migrate();
+
+        assertThat(result.success).isTrue();
+        assertThat(result.migrationsExecuted).isEqualTo(version);
+
+        Set<String> expected = new TreeSet<>();
+        for (int v = 1; v <= version; v++) {
+            expected.addAll(TABLES_BY_VERSION.getOrDefault(v, List.of()));
+        }
+        assertThat(expected).hasSize(expectedCount);
+        assertThat(H2Schema.tables(dataSource)).isEqualTo(expected);
+    }
+}
